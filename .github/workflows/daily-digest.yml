@@ -1,0 +1,32 @@
+name: Daily digest
+
+on:
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Restore automation state
+        uses: actions/cache@v4
+        with:
+          path: output/state.json
+          key: vet-safety-state-${{ github.run_id }}
+          restore-keys: |
+            vet-safety-state-
+      - name: Run daily automation
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: node src/cli.ts --limit 500
+      - name: Upload digest and summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: vet-safety-digest-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
